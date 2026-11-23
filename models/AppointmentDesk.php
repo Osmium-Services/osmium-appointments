@@ -44,7 +44,7 @@ class AppointmentDesk
         $resourceUnavailable = $hasResource && ($resource === null || !$resource['enabled']);
         if ($resourceUnavailable) throw new \InvalidArgumentException('Please choose who you would like to book with');
 
-        $config = AppointmentConfig::get(companyHours: $this->osmium->config->company->openingHours ?? null);
+        $config = AppointmentConfig::get(companyHours: $this->osmium->company()['openingHours'] ?? null);
         $now = new \DateTimeImmutable('now');
         $slot = AppointmentRules::slot(
             config: $config,
@@ -147,7 +147,7 @@ class AppointmentDesk
 
         $date = \trim((string) ($input['date'] ?? ''));
         $time = \trim((string) ($input['time'] ?? ''));
-        $config = AppointmentConfig::get(companyHours: $this->osmium->config->company->openingHours ?? null);
+        $config = AppointmentConfig::get(companyHours: $this->osmium->company()['openingHours'] ?? null);
         $now = new \DateTimeImmutable('now');
         $slot = AppointmentRules::slot(config: ['minNoticeHours' => 0, 'maxDaysAhead' => 730] + $config, date: $date, time: $time, durationMinutes: (int) $type['duration_minutes'], now: $now);
 
@@ -221,7 +221,7 @@ class AppointmentDesk
 
     private function refuseOutsideOpeningHours(\DateTimeImmutable $start, int $minutes): void
     {
-        AppointmentRules::staffSlot(config: AppointmentConfig::get(companyHours: $this->osmium->config->company->openingHours ?? null), start: $start, durationMinutes: $minutes);
+        AppointmentRules::staffSlot(config: AppointmentConfig::get(companyHours: $this->osmium->company()['openingHours'] ?? null), start: $start, durationMinutes: $minutes);
     }
 
     /** @return array<string, mixed> */

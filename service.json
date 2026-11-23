@@ -1,7 +1,7 @@
 {
     "id": "osmium-appointments",
     "name": "Osmium Appointments",
-    "version": "0.7.2",
+    "version": "0.8.0",
     "description": "Appointment requests the business confirms or declines, for one customer at a time per person or booth (hairdressers, tanning, dentists, physios): things to book, who or what is booked, opening hours, time off, clean-up time, emails and calendar links, with hooks so a calendar service can follow along",
     "category": "business",
     "author": {
@@ -9,7 +9,7 @@
     },
     "license": "proprietary",
     "requires": {
-        "osmium": ">=1.0.0",
+        "osmium": ">=2.5.0",
         "php": ">=8.1",
         "services": []
     },

@@ -48,14 +48,14 @@ class AppointmentNotifier
 
     public function declined(array $appointment, string $message = ''): void
     {
-        $phone = \trim((string) ($this->osmium->config->company->phone ?? ''));
+        $phone = \trim((string) ($this->osmium->company()['phone'] ?? ''));
         $this->send(to: $appointment['customer_email'], mail: AppointmentMail::declined(appointment: $appointment, siteName: $this->siteName(), message: $message, phone: $phone));
         $this->announce(event: 'appointment.declined', appointment: $appointment);
     }
 
     public function cancelled(array $appointment, string $message = ''): void
     {
-        $phone = \trim((string) ($this->osmium->config->company->phone ?? ''));
+        $phone = \trim((string) ($this->osmium->company()['phone'] ?? ''));
         $this->send(to: $appointment['customer_email'], mail: AppointmentMail::cancelled(appointment: $appointment, siteName: $this->siteName(), message: $message, phone: $phone));
         $this->announce(event: 'appointment.cancelled', appointment: $appointment);
     }

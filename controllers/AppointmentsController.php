@@ -64,12 +64,12 @@ class AppointmentsController extends AdminController
     /** @return array<int, array{open: string, close: string}|null> the opening hours from Company > Location, by weekday */
     private function businessHours(): array
     {
-        return AppointmentConfig::hoursFor(companyHours: $this->osmium->config->company->openingHours ?? null, breaks: []);
+        return AppointmentConfig::hoursFor(companyHours: $this->osmium->company()['openingHours'] ?? null, breaks: []);
     }
 
     private function loadRules(): void
     {
-        $companyHours = $this->osmium->config->company->openingHours ?? null;
+        $companyHours = $this->osmium->company()['openingHours'] ?? null;
         $this->data['admin']['settings'] = AppointmentConfig::get(companyHours: $companyHours);
         $this->data['admin']['companyHours'] = AppointmentConfig::hoursFor(companyHours: $companyHours, breaks: []);
         $this->data['admin']['settings']['notifyEmailsText'] = \implode("\n", $this->data['admin']['settings']['notifyEmails']);

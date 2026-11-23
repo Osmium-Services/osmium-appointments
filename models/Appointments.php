@@ -13,7 +13,7 @@ use Osmium\Core\Library\OsmiumPDO;
  *     $appointments = new \Osmium\Services\OsmiumAppointments\Models\Appointments($this->osmium->dataSource);
  *     $types = $appointments->types();         // id, name, description, minutes, price
  *     $people = $appointments->resources();    // id, name (empty when the site books no one in particular)
- *     $rules = $appointments->rules($this->osmium->config->company->openingHours ?? null);         // hours by weekday (with optional breakStart/breakEnd), minNoticeHours, maxDaysAhead, stepMinutes
+ *     $rules = $appointments->rules($this->osmium->company()['openingHours'] ?? null);         // hours by weekday (with optional breakStart/breakEnd), minNoticeHours, maxDaysAhead, stepMinutes
  *     $notice = $appointments->pullNotice();   // status (sent or failed) and message, shown once
  */
 class Appointments
@@ -59,7 +59,7 @@ class Appointments
     }
 
     /**
-     * @param mixed $companyHours pass $this->osmium->config->company->openingHours so the hours are the ones in Company > Location
+     * @param mixed $companyHours pass $this->osmium->company()['openingHours'] so the hours are the ones in Company > Location
      * @return array{hours: array<int, array{open: string, close: string}|null>, minNoticeHours: int, maxDaysAhead: int, stepMinutes: int}
      */
     public function rules(mixed $companyHours = null): array
