@@ -1,6 +1,7 @@
 ---
 title: Set up what can be booked and when
 tags: appointments, settings, opening hours, break, notice, services, who, minutes, price
+page: admin/settings/appointments
 ---
 
 Open **Settings** on the Appointments page.

@@ -1,6 +1,7 @@
 ---
 title: Confirm or decline appointment requests
 tags: appointments, booking, confirm, decline, schedule, calendar, customer
+page: admin/appointments
 ---
 
 **Appointments** shows the requests customers make and your diary. Each request waits for you to confirm or decline it.
