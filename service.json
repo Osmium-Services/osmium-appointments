@@ -1,7 +1,7 @@
 {
     "id": "osmium-appointments",
     "name": "Osmium Appointments",
-    "version": "0.8.1",
+    "version": "0.9.0",
     "description": "Appointment requests the business confirms or declines, for one customer at a time per person or booth (hairdressers, tanning, dentists, physios): things to book, who or what is booked, opening hours, time off, clean-up time, emails and calendar links, with hooks so a calendar service can follow along",
     "category": "business",
     "author": {
@@ -18,8 +18,11 @@
     ],
     "migrations": "migrations/",
     "hooks": {
-        "dashboard.widgets": [
-            "Osmium\\Services\\OsmiumAppointments\\Models\\AppointmentDashboard::widget"
+        "admin.status_icons": [
+            "Osmium\\Services\\OsmiumAppointments\\Models\\AppointmentStatusIcon::icons"
+        ],
+        "dashboard.quick_links": [
+            "Osmium\\Services\\OsmiumAppointments\\Models\\AppointmentDashboardLinks::quickLink"
         ]
     },
     "api": {
