@@ -270,7 +270,7 @@ class AppointmentsController extends AdminController
             $weekly[$day] = ['start' => $pair['start'], 'end' => $pair['end']];
         }
 
-        return $weekly === [] ? null : \json_encode($weekly);
+        return $weekly === [] ? null : (\json_encode($weekly) ?: null);
     }
 
     /** @return ?string JSON list of {from, to, start, end, reason}, null when there is none */
@@ -292,7 +292,7 @@ class AppointmentsController extends AdminController
             $list[] = ['from' => $from, 'to' => $to, 'start' => $pair['start'] ?? '', 'end' => $pair['end'] ?? '', 'reason' => $reason];
         }
 
-        return $list === [] ? null : \json_encode($list);
+        return $list === [] ? null : (\json_encode($list) ?: null);
     }
 
     /**
@@ -415,7 +415,7 @@ class AppointmentsController extends AdminController
         return [
             'id' => (int) $row['id'],
             'name' => $row['customer_name'] . ' (' . $row['reference'] . ')',
-            'deletedDate' => \date('d M Y', \strtotime((string) $row['deleted_at'])),
+            'deletedDate' => \date('d M Y', (\strtotime((string) $row['deleted_at']) ?: 0)),
             'changed_by' => $row['changed_by'] ?? null,
             'changed_by_avatar' => $row['changed_by_avatar'] ?? null,
         ];

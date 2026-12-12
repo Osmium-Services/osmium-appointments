@@ -83,7 +83,10 @@ class Appointments
         unset($session[self::NOTICE_KEY]);
         $this->clearSessionNotice();
 
-        return \is_array($notice) ? $notice : null;
+        if (!\is_array($notice)) return null;
+
+        /** @var array{status: string, message: string} $notice */
+        return $notice;
     }
 
     /** @param array<string, mixed> $session */

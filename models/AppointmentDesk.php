@@ -13,6 +13,7 @@ namespace Osmium\Services\OsmiumAppointments\Models;
 class AppointmentDesk
 {
     /**
+     * @param \Osmium\Core\Osmium $osmium
      * @param \Closure|null $log called with (string $action, int $id, string $name) for each change, for the admin changelog
      */
     public function __construct(private object $osmium, private ?\Closure $log = null)
@@ -28,7 +29,7 @@ class AppointmentDesk
      * A request from the website (already parsed by AppointmentRequest): checked against the opening hours, notice and
      * clashes, then saved as waiting for the business to confirm, and the customer and business are emailed.
      *
-     * @param array<string, mixed> $request
+     * @param array{typeId: int, resourceId: ?int, date: string, time: string, name: string, email: string, phone: ?string, notes: ?string} $request
      * @throws \InvalidArgumentException a message fit for the customer
      */
     public function acceptRequest(array $request): void

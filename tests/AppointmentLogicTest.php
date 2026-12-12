@@ -18,6 +18,8 @@ require_once __DIR__ . '/../models/AppointmentRequest.php';
 require_once __DIR__ . '/../models/AppointmentRules.php';
 
 /**
+ * @phpstan-import-type WithHours from AppointmentConfig
+ *
  * The rules, request cleaning, calendar file and email words: everything that needs no database.
  */
 class AppointmentLogicTest extends TestCase
@@ -27,7 +29,7 @@ class AppointmentLogicTest extends TestCase
 
     /**
      * The rules with Monday to Friday 09:00 to 17:00, as if Company > Location said so
-     * @return array<string, mixed>
+     * @return WithHours
      */
     private function config(): array
     {
@@ -37,7 +39,7 @@ class AppointmentLogicTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed>|null $config
+     * @param WithHours|null $config
      * @return array<string, mixed>
      */
     private function slot(string $date, string $time, int $minutes = 60, ?array $config = null): array

@@ -10,7 +10,7 @@ namespace Osmium\Services\OsmiumAppointments\Models;
 class AppointmentDashboardLinks
 {
     /**
-     * @param array{osmium: object} $payload
+     * @param array{osmium: \Osmium\Core\Osmium} $payload
      * @return array<string, string> the Manage Appointments tile
      */
     public static function quickLink(array $payload): array

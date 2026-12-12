@@ -30,7 +30,7 @@ class AppointmentsDbTest extends DatabaseTestCase
         return (new AppointmentType($this->db))->create(['name' => $name, 'description' => null, 'durationMinutes' => $minutes, 'priceText' => null, 'enabled' => $enabled, 'sortOrder' => 0]);
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{typeId: int, resourceId: ?int, name: string, email: string, phone: ?string, notes: ?string} */
     private function request(int $typeId, ?int $resourceId = null, string $email = 'pat@example.com'): array
     {
         return ['typeId' => $typeId, 'resourceId' => $resourceId, 'name' => 'Pat', 'email' => $email, 'phone' => null, 'notes' => null];
@@ -136,7 +136,7 @@ class AppointmentsDbTest extends DatabaseTestCase
     {
         $resources = new AppointmentResource($this->db);
         $appointments = new Appointment($this->db);
-        $zoe = $resources->create(name: 'zzZoe', enabled: true, sortOrder: 1, weekly: \json_encode([4 => ['start' => '09:00', 'end' => '15:00']]), timeOff: \json_encode([['from' => '2026-11-05', 'to' => '2026-11-05', 'start' => '13:00', 'end' => '17:00', 'reason' => 'Unwell']]));
+        $zoe = $resources->create(name: 'zzZoe', enabled: true, sortOrder: 1, weekly: \json_encode([4 => ['start' => '09:00', 'end' => '15:00']], JSON_THROW_ON_ERROR), timeOff: \json_encode([['from' => '2026-11-05', 'to' => '2026-11-05', 'start' => '13:00', 'end' => '17:00', 'reason' => 'Unwell']], JSON_THROW_ON_ERROR));
         $max = $resources->create(name: 'zzMax', enabled: true, sortOrder: 2);
         $people = [$resources->get($zoe), $resources->get($max)];
         $this->assertSame('zzZoe', $people[0]['name']);
@@ -147,7 +147,7 @@ class AppointmentsDbTest extends DatabaseTestCase
         // Thursday 12 Nov: no time off, but nothing after her regular 15:00 finish
         $this->assertSame($max, (int) $appointments->findFreeResource($people, '2026-11-12 15:00:00', '2026-11-12 16:00:00')['id']);
         // Both unavailable: nobody
-        $resources->update(id: $max, name: 'zzMax', enabled: true, sortOrder: 2, timeOff: \json_encode([['from' => '2026-11-05', 'to' => '2026-11-05', 'start' => '', 'end' => '', 'reason' => '']]));
+        $resources->update(id: $max, name: 'zzMax', enabled: true, sortOrder: 2, timeOff: \json_encode([['from' => '2026-11-05', 'to' => '2026-11-05', 'start' => '', 'end' => '', 'reason' => '']], JSON_THROW_ON_ERROR));
         $people = [$resources->get($zoe), $resources->get($max)];
         $this->assertNull($appointments->findFreeResource($people, '2026-11-05 13:00:00', '2026-11-05 14:00:00'));
 

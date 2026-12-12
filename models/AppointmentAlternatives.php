@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Osmium\Services\OsmiumAppointments\Models;
 
 /**
+ * @phpstan-import-type WithHours from AppointmentConfig
+ *
  * What a good receptionist would say when the time asked for is taken: someone else who is free then, or the nearest
  * times the same person (or anyone, when nobody was asked for) could do the same day. All text is written for the customer.
  */
@@ -13,7 +15,7 @@ class AppointmentAlternatives
     private const MAX_TIMES = 2;
 
     /**
-     * @param array<string, mixed> $config the rules from AppointmentConfig::get() (with hours)
+     * @param WithHours $config the rules from AppointmentConfig::get() (with hours)
      */
     public function __construct(private Appointment $appointments, private array $config, private \DateTimeImmutable $now)
     {

@@ -16,6 +16,7 @@ use Osmium\Core\Models\ServiceModel;
  */
 class AppointmentNotifier
 {
+    /** @param \Osmium\Core\Osmium $osmium */
     public function __construct(private object $osmium)
     {
     }
