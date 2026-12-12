@@ -20,6 +20,7 @@ class AppointmentNotifier
     {
     }
 
+    /** @param array<string, mixed> $appointment */
     public function requested(array $appointment): void
     {
         $siteName = $this->siteName();
@@ -34,18 +35,21 @@ class AppointmentNotifier
         $this->announce(event: 'appointment.requested', appointment: $appointment);
     }
 
+    /** @param array<string, mixed> $appointment */
     public function confirmed(array $appointment): void
     {
         $this->send(to: $appointment['customer_email'], mail: AppointmentMail::confirmed($appointment, $this->siteName(), $this->icsUrl($appointment), $this->googleUrl($appointment)));
         $this->announce(event: 'appointment.confirmed', appointment: $appointment);
     }
 
+    /** @param array<string, mixed> $appointment */
     public function changed(array $appointment): void
     {
         $this->send(to: $appointment['customer_email'], mail: AppointmentMail::changed($appointment, $this->siteName(), $this->icsUrl($appointment), $this->googleUrl($appointment)));
         $this->announce(event: 'appointment.changed', appointment: $appointment);
     }
 
+    /** @param array<string, mixed> $appointment */
     public function declined(array $appointment, string $message = ''): void
     {
         $phone = \trim((string) ($this->osmium->company()['phone'] ?? ''));
@@ -53,6 +57,7 @@ class AppointmentNotifier
         $this->announce(event: 'appointment.declined', appointment: $appointment);
     }
 
+    /** @param array<string, mixed> $appointment */
     public function cancelled(array $appointment, string $message = ''): void
     {
         $phone = \trim((string) ($this->osmium->company()['phone'] ?? ''));
@@ -60,11 +65,13 @@ class AppointmentNotifier
         $this->announce(event: 'appointment.cancelled', appointment: $appointment);
     }
 
+    /** @param array<string, mixed> $appointment */
     public function icsUrl(array $appointment): string
     {
         return $this->osmium->config->site->FQDN . '/api/appointments-calendar' . $this->slash() . '?ref=' . \rawurlencode((string) $appointment['reference']);
     }
 
+    /** @param array<string, mixed> $appointment */
     private function googleUrl(array $appointment): string
     {
         $siteName = $this->siteName();
@@ -109,6 +116,7 @@ class AppointmentNotifier
         }
     }
 
+    /** @param array<string, mixed> $appointment */
     private function announce(string $event, array $appointment): void
     {
         $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel($this->osmium->dataSource)));

@@ -25,7 +25,10 @@ class AppointmentLogicTest extends TestCase
     // A Monday morning
     private const NOW = '2026-11-02 08:00:00';
 
-    /** The rules with Monday to Friday 09:00 to 17:00, as if Company > Location said so */
+    /**
+     * The rules with Monday to Friday 09:00 to 17:00, as if Company > Location said so
+     * @return array<string, mixed>
+     */
     private function config(): array
     {
         $day = ['open' => '09:00', 'close' => '17:00', 'breakStart' => null, 'breakEnd' => null];
@@ -33,6 +36,10 @@ class AppointmentLogicTest extends TestCase
         return AppointmentConfig::defaults() + ['hours' => [1 => $day, 2 => $day, 3 => $day, 4 => $day, 5 => $day, 6 => null, 7 => null]];
     }
 
+    /**
+     * @param array<string, mixed>|null $config
+     * @return array<string, mixed>
+     */
     private function slot(string $date, string $time, int $minutes = 60, ?array $config = null): array
     {
         return AppointmentRules::slot(

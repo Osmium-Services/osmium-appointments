@@ -224,7 +224,10 @@ class AppointmentDesk
         AppointmentRules::staffSlot(config: AppointmentConfig::get(companyHours: $this->osmium->company()['openingHours'] ?? null), start: $start, durationMinutes: $minutes);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param list<string> $allowed
+     * @return array<string, mixed>
+     */
     private function findOpen(Appointment $model, int $id, array $allowed, string $verb): array
     {
         $appointment = $model->get($id);
@@ -237,6 +240,7 @@ class AppointmentDesk
         return $appointment;
     }
 
+    /** @param array<string, mixed> $appointment */
     private function refuseIfClash(Appointment $model, array $appointment, ?int $resourceId, string $startsAt, string $endsAt, int $cleanMinutes = 0): void
     {
         $person = $resourceId !== null ? (new AppointmentResource($this->osmium->dataSource))->get($resourceId) : null;

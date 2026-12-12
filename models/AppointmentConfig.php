@@ -120,6 +120,8 @@ class AppointmentConfig
      * Saves the rules; throws if any of them is not valid
      *
      * @throws \InvalidArgumentException
+     * @param array<string, mixed> $settings
+     * @return array<string, mixed>
      */
     public static function save(array $settings, string $path = self::PATH): array
     {
@@ -137,6 +139,8 @@ class AppointmentConfig
 
     /**
      * @throws \InvalidArgumentException
+     * @param array<string, mixed> $settings
+     * @return array<string, mixed>
      */
     public static function validate(array $settings): array
     {
@@ -172,6 +176,7 @@ class AppointmentConfig
     }
 
     /**
+     * @param array<int|string, mixed>|string $input
      * @return array{valid: list<string>, rejected: list<string>}
      */
     public static function splitEmails(array|string $input): array
@@ -189,6 +194,7 @@ class AppointmentConfig
         return ['valid' => \array_values(\array_unique($valid)), 'rejected' => $rejected];
     }
 
+    /** @return list<string> */
     private static function cleanEmails(mixed $emails): array
     {
         $isList = \is_array($emails);
@@ -196,7 +202,10 @@ class AppointmentConfig
         return $isList ? self::splitEmails($emails)['valid'] : [];
     }
 
-    /** A start/end pair from the form: null when both are empty, otherwise both must be times with the end later */
+    /**
+     * A start/end pair from the form: null when both are empty, otherwise both must be times with the end later
+     * @return array{start: string, end: string}|null|null
+     */
     public static function validPair(mixed $row, string $message): ?array
     {
         $start = (string) ($row['start'] ?? '');
@@ -208,6 +217,7 @@ class AppointmentConfig
         return $isSet ? ['start' => $start, 'end' => $end] : null;
     }
 
+    /** @return array{start: mixed, end: mixed}|null|null */
     private static function cleanPair(mixed $saved): ?array
     {
         $good = \is_array($saved) && self::isTime((string) ($saved['start'] ?? '')) && self::isTime((string) ($saved['end'] ?? '')) && $saved['end'] > $saved['start'];

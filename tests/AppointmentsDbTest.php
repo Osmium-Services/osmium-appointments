@@ -30,6 +30,7 @@ class AppointmentsDbTest extends DatabaseTestCase
         return (new AppointmentType($this->db))->create(['name' => $name, 'description' => null, 'durationMinutes' => $minutes, 'priceText' => null, 'enabled' => $enabled, 'sortOrder' => 0]);
     }
 
+    /** @return array<string, mixed> */
     private function request(int $typeId, ?int $resourceId = null, string $email = 'pat@example.com'): array
     {
         return ['typeId' => $typeId, 'resourceId' => $resourceId, 'name' => 'Pat', 'email' => $email, 'phone' => null, 'notes' => null];

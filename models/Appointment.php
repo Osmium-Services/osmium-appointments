@@ -21,12 +21,16 @@ class Appointment extends Model
         parent::__construct(database: $database, tableName: 'appointments');
     }
 
-    /** Every appointment not in the bin, requests first, then newest time first, with its type and person */
+    /**
+     * Every appointment not in the bin, requests first, then newest time first, with its type and person
+     * @return list<array<string, mixed>>
+     */
     public function listAll(): array
     {
         return $this->rows('appointment-list.sql');
     }
 
+    /** @return list<array<string, mixed>> */
     public function listDeleted(): array
     {
         return $this->rows('appointment-list-deleted.sql');
@@ -40,11 +44,13 @@ class Appointment extends Model
         return (int) ($row['total'] ?? 0);
     }
 
+    /** @return array<string, mixed>|null */
     public function get(int $id): ?array
     {
         return $this->one(file: 'appointment-get.sql', param: ':id', value: $id);
     }
 
+    /** @return array<string, mixed>|null */
     public function getByReference(string $reference): ?array
     {
         return $this->one(file: 'appointment-get-by-reference.sql', param: ':reference', value: $reference);
@@ -99,6 +105,7 @@ class Appointment extends Model
      * What other services have stored against the appointment, such as a calendar event id: service id => value.
      * Each service keeps to its own key, so one can never overwrite another's.
      *
+     * @param array<string, mixed> $appointment
      * @return array<string, mixed>
      */
     public static function externalRefs(array $appointment): array
@@ -128,6 +135,7 @@ class Appointment extends Model
      * that time, preferring one with no other request waiting for it either so the work spreads across the team
      *
      * @param list<array<string, mixed>> $resources enabled people, in the order to try them
+     * @return array<string, mixed>|null|null
      */
     public function findFreeResource(array $resources, string $startsAt, string $endsAt, int $cleanMinutes = 0): ?array
     {
@@ -148,6 +156,7 @@ class Appointment extends Model
 
     /**
      * @param int $cleanMinutes how long this appointment's person or booth is held after endsAt (the type's clean-up time); never shown to customers
+     * @return array<string, mixed>|null
      */
     public function findOverlap(int $excludeId, ?int $resourceId, string $startsAt, string $endsAt, bool $includeRequested = false, int $cleanMinutes = 0): ?array
     {
@@ -216,6 +225,7 @@ class Appointment extends Model
         return $reference;
     }
 
+    /** @return list<array<string, mixed>> */
     private function rows(string $file): array
     {
         $this->database->query($this->loadSqlFile($file));
@@ -223,6 +233,7 @@ class Appointment extends Model
         return $this->database->resultset();
     }
 
+    /** @return array<string, mixed>|null */
     private function one(string $file, string $param, int|string $value): ?array
     {
         $this->database->query($this->loadSqlFile($file));

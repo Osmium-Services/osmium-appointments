@@ -19,6 +19,7 @@ class AppointmentResource extends Model
         parent::__construct(database: $database, tableName: 'appointment_resources');
     }
 
+    /** @return list<array<string, mixed>> */
     public function listAll(): array
     {
         $this->database->query($this->loadSqlFile('appointment-resource-list.sql'));
@@ -26,6 +27,7 @@ class AppointmentResource extends Model
         return $this->database->resultset();
     }
 
+    /** @return array<string, mixed>|null */
     public function get(int $id): ?array
     {
         $this->database->query($this->loadSqlFile('appointment-resource-get.sql'));

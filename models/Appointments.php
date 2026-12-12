@@ -73,6 +73,7 @@ class Appointments
     /**
      * The message left for this visitor by their last appointment request, once
      *
+     * @param array<int|string, mixed>|null $session
      * @return array{status: string, message: string}|null
      */
     public function pullNotice(?array &$session = null): ?array
@@ -85,6 +86,7 @@ class Appointments
         return \is_array($notice) ? $notice : null;
     }
 
+    /** @param array<string, mixed> $session */
     public static function rememberNotice(array &$session, string $status, string $message): void
     {
         $session[self::NOTICE_KEY] = ['status' => $status, 'message' => $message];

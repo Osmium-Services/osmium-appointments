@@ -75,7 +75,7 @@ class AppointmentsController extends AdminController
         $this->data['admin']['settings']['notifyEmailsText'] = \implode("\n", $this->data['admin']['settings']['notifyEmails']);
     }
 
-    public function action()
+    public function action(): void
     {
         \header('Content-Type: application/json');
 
@@ -125,6 +125,7 @@ class AppointmentsController extends AdminController
     // Appointments
     // =========================================================================
 
+    /** @return array<string, mixed> */
     private function deleteAppointment(int $id): array
     {
         $model = new Appointment($this->osmium->dataSource);
@@ -138,6 +139,7 @@ class AppointmentsController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     private function restoreAppointment(int $id): array
     {
         $model = new Appointment($this->osmium->dataSource);
@@ -150,6 +152,7 @@ class AppointmentsController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     private function permanentlyDelete(int $id): array
     {
         $notAdmin = !$this->isAdmin();
@@ -165,6 +168,7 @@ class AppointmentsController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /** @return array<string, mixed> */
     private function purgeDeleted(): array
     {
         $notAdmin = !$this->isAdmin();
@@ -180,6 +184,10 @@ class AppointmentsController extends AdminController
     // Types, resources and settings
     // =========================================================================
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function saveType(array $input): array
     {
         $name = \trim((string) ($input['name'] ?? ''));
@@ -213,6 +221,7 @@ class AppointmentsController extends AdminController
         return ['success' => true, 'id' => $savedId];
     }
 
+    /** @return array<string, mixed> */
     private function deleteType(int $id): array
     {
         $model = new AppointmentType($this->osmium->dataSource);
@@ -286,6 +295,10 @@ class AppointmentsController extends AdminController
         return $list === [] ? null : \json_encode($list);
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function saveResource(array $input): array
     {
         $name = \trim((string) ($input['name'] ?? ''));
@@ -310,6 +323,7 @@ class AppointmentsController extends AdminController
         return ['success' => true, 'id' => $savedId];
     }
 
+    /** @return array<string, mixed> */
     private function deleteResource(int $id): array
     {
         $model = new AppointmentResource($this->osmium->dataSource);
@@ -325,6 +339,10 @@ class AppointmentsController extends AdminController
         return ['success' => true, 'id' => $id];
     }
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
     private function saveSettings(array $input): array
     {
         $breaks = [];
@@ -357,6 +375,10 @@ class AppointmentsController extends AdminController
     // Formatting
     // =========================================================================
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function formatAppointment(array $row): array
     {
         $start = new \DateTimeImmutable($row['starts_at']);
@@ -384,6 +406,10 @@ class AppointmentsController extends AdminController
         ];
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function formatDeleted(array $row): array
     {
         return [
@@ -395,6 +421,10 @@ class AppointmentsController extends AdminController
         ];
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function formatType(array $row): array
     {
         return [
@@ -411,6 +441,10 @@ class AppointmentsController extends AdminController
         ];
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
     private function formatResource(array $row): array
     {
         return [

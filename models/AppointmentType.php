@@ -19,6 +19,7 @@ class AppointmentType extends Model
         parent::__construct(database: $database, tableName: 'appointment_types');
     }
 
+    /** @return list<array<string, mixed>> */
     public function listAll(): array
     {
         $this->database->query($this->loadSqlFile('appointment-type-list.sql'));
@@ -26,6 +27,7 @@ class AppointmentType extends Model
         return $this->database->resultset();
     }
 
+    /** @return array<string, mixed>|null */
     public function get(int $id): ?array
     {
         $this->database->query($this->loadSqlFile('appointment-type-get.sql'));
@@ -65,6 +67,7 @@ class AppointmentType extends Model
         $this->database->execute();
     }
 
+    /** @param array<string, mixed> $details */
     private function bindDetails(array $details): void
     {
         $this->database->bind(param: ':name', value: $details['name']);

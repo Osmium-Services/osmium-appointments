@@ -28,6 +28,7 @@ class AppointmentMail
     }
 
     /**
+     * @param array<string, mixed> $appointment
      * @return array{subject: string, html: string}
      */
     public static function confirmed(array $appointment, string $siteName, string $icsUrl, string $googleUrl): array
@@ -45,6 +46,7 @@ class AppointmentMail
     }
 
     /**
+     * @param array<string, mixed> $appointment
      * @return array{subject: string, html: string}
      */
     public static function changed(array $appointment, string $siteName, string $icsUrl, string $googleUrl): array
@@ -62,6 +64,7 @@ class AppointmentMail
     }
 
     /**
+     * @param array<string, mixed> $appointment
      * @return array{subject: string, html: string}
      */
     public static function declined(array $appointment, string $siteName, string $message = '', string $phone = ''): array
@@ -80,6 +83,7 @@ class AppointmentMail
     }
 
     /**
+     * @param array<string, mixed> $appointment
      * @return array{subject: string, html: string}
      */
     public static function cancelled(array $appointment, string $siteName, string $message = '', string $phone = ''): array
@@ -99,6 +103,7 @@ class AppointmentMail
     /**
      * The note to the business when a request arrives
      *
+     * @param array<string, mixed> $appointment
      * @return array{subject: string, html: string}
      */
     public static function requestForTeam(array $appointment, string $siteName, string $adminUrl): array
@@ -119,13 +124,19 @@ class AppointmentMail
         );
     }
 
-    /** The one-line summary used as a calendar event's title */
+    /**
+     * The one-line summary used as a calendar event's title
+     * @param array<string, mixed> $appointment
+     */
     public static function eventTitle(array $appointment, string $siteName): string
     {
         return $appointment['type_name'] . ' at ' . $siteName;
     }
 
-    /** "Friday 6 November 2026, 14:30 to 15:30" */
+    /**
+     * "Friday 6 November 2026, 14:30 to 15:30"
+     * @param array<string, mixed> $appointment
+     */
     public static function when(array $appointment): string
     {
         $start = new \DateTimeImmutable($appointment['starts_at']);
@@ -134,6 +145,7 @@ class AppointmentMail
         return $start->format('l j F Y, H:i') . ' to ' . $end->format('H:i');
     }
 
+    /** @param array<string, mixed> $appointment */
     private static function details(array $appointment): string
     {
         $rows = [
