@@ -11,7 +11,7 @@ namespace Osmium\Services\OsmiumAppointments\Models;
 class AppointmentRules
 {
     /**
-     * @param array{hours: array<int, array{open: string, close: string}|null>, minNoticeHours: int, maxDaysAhead: int, stepMinutes: int} $config
+     * @param array{hours: array<int, array{open: string, close: string, breakStart?: ?string, breakEnd?: ?string}|null>, minNoticeHours: int, maxDaysAhead: int, stepMinutes: int} $config
      * @return array{startsAt: string, endsAt: string} Both as Y-m-d H:i:s
      * @throws \InvalidArgumentException with a message fit to show the customer
      */
@@ -56,7 +56,7 @@ class AppointmentRules
      * The same checks for an appointment made or moved by staff: opening hours, closed days, breaks and the time
      * step, but no minimum notice, how-far-ahead limit or "not in the past" rule (they may enter anything the shop can do).
      *
-     * @param array{hours: array<int, array{open: string, close: string}|null>, stepMinutes: int} $config
+     * @param array{hours: array<int, array{open: string, close: string, breakStart?: ?string, breakEnd?: ?string}|null>, stepMinutes: int} $config
      * @return array{startsAt: string, endsAt: string}
      * @throws \InvalidArgumentException
      */
