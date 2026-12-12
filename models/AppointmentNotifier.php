@@ -27,7 +27,7 @@ class AppointmentNotifier
         $siteName = $this->siteName();
         $this->send(to: $appointment['customer_email'], mail: AppointmentMail::received($appointment, $siteName));
 
-        $adminUrl = $this->osmium->config->site->FQDN . '/' . $this->osmium->config->site->adminPath . '/appointments' . $this->slash();
+        $adminUrl = $this->config()->site->FQDN . '/' . $this->config()->site->adminPath . '/appointments' . $this->slash();
         $team = AppointmentMail::requestForTeam(appointment: $appointment, siteName: $siteName, adminUrl: $adminUrl);
         foreach (AppointmentConfig::get()['notifyEmails'] as $email) {
             $this->send(to: $email, mail: $team);
@@ -69,7 +69,7 @@ class AppointmentNotifier
     /** @param array<string, mixed> $appointment */
     public function icsUrl(array $appointment): string
     {
-        return $this->osmium->config->site->FQDN . '/api/appointments-calendar' . $this->slash() . '?ref=' . \rawurlencode((string) $appointment['reference']);
+        return $this->config()->site->FQDN . '/api/appointments-calendar' . $this->slash() . '?ref=' . \rawurlencode((string) $appointment['reference']);
     }
 
     /** @param array<string, mixed> $appointment */
@@ -88,12 +88,12 @@ class AppointmentNotifier
     /** The site's own habit for the end of a URL: the web server redirects the other form */
     private function slash(): string
     {
-        return ($this->osmium->config->site->urlTrailingSlash ?? false) ? '/' : '';
+        return ($this->config()->site->urlTrailingSlash ?? false) ? '/' : '';
     }
 
     private function siteName(): string
     {
-        return (string) $this->osmium->config->site->name;
+        return (string) $this->config()->site->name;
     }
 
     /**
@@ -105,7 +105,7 @@ class AppointmentNotifier
         if ($noAddress) return;
 
         try {
-            $result = MailerFactory::make($this->osmium->config)->send(
+            $result = MailerFactory::make($this->config())->send(
                 recipients: [['email' => $to]],
                 subject: $mail['subject'],
                 htmlBody: $mail['html'],
@@ -120,7 +120,23 @@ class AppointmentNotifier
     /** @param array<string, mixed> $appointment */
     private function announce(string $event, array $appointment): void
     {
-        $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel($this->osmium->dataSource)));
-        $hooks->dispatch($event, ['appointment' => $appointment, 'appointmentId' => (int) $appointment['id'], 'dataSource' => $this->osmium->dataSource, 'osmium' => $this->osmium]);
+        $hooks = new ServiceHooks(new ServiceLoader(new ServiceModel($this->database())));
+        $hooks->dispatch($event, ['appointment' => $appointment, 'appointmentId' => (int) $appointment['id'], 'dataSource' => $this->database(), 'osmium' => $this->osmium]);
+    }
+
+    private function database(): \Osmium\Core\Library\OsmiumPDO
+    {
+        $database = $this->osmium->dataSource;
+        if ($database === null) throw new \LogicException('The data source is not ready');
+
+        return $database;
+    }
+
+    private function config(): \Osmium\Core\Config
+    {
+        $config = $this->osmium->config;
+        if ($config === null) throw new \LogicException('The site config is not loaded');
+
+        return $config;
     }
 }

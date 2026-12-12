@@ -15,7 +15,10 @@ class AppointmentDashboardLinks
      */
     public static function quickLink(array $payload): array
     {
-        $model = new Appointment($payload['osmium']->dataSource);
+        $database = $payload['osmium']->dataSource;
+        if ($database === null) return self::tile(waiting: 0);
+
+        $model = new Appointment($database);
         $waiting = $model->countRequested();
 
         return self::tile(waiting: $waiting);

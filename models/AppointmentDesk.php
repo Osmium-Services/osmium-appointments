@@ -34,7 +34,7 @@ class AppointmentDesk
      */
     public function acceptRequest(array $request): void
     {
-        $db = $this->osmium->dataSource;
+        $db = $this->database();
 
         $type = (new AppointmentType($db))->get($request['typeId']);
         $typeUnavailable = $type === null || !$type['enabled'];
@@ -71,19 +71,19 @@ class AppointmentDesk
         if ($isDuplicate) throw new \InvalidArgumentException('You have already asked for that time. We will be in touch.');
 
         $created = $appointments->create(request: $request, startsAt: $slot['startsAt'], endsAt: $slot['endsAt']);
-        (new AppointmentNotifier($this->osmium))->requested($appointments->get($created['id']));
+        (new AppointmentNotifier($this->osmium))->requested($this->reload(model: $appointments, id: $created['id']));
     }
 
     /** @return array{success: true, id: int} */
     public function confirm(int $id): array
     {
-        $model = new Appointment($this->osmium->dataSource);
+        $model = new Appointment($this->database());
         $appointment = $this->findOpen(model: $model, id: $id, allowed: ['requested'], verb: 'confirmed');
         $this->refuseIfClash(model: $model, appointment: $appointment, resourceId: $appointment['resource_id'] !== null ? (int) $appointment['resource_id'] : null, startsAt: $appointment['starts_at'], endsAt: $appointment['ends_at'], cleanMinutes: (int) ($appointment['clean_minutes'] ?? 0));
 
         $model->setStatus(id: $id, status: 'confirmed', sequence: (int) $appointment['ics_sequence']);
         $this->record('Confirmed', $id, $appointment['customer_name']);
-        (new AppointmentNotifier($this->osmium))->confirmed($model->get($id));
+        (new AppointmentNotifier($this->osmium))->confirmed($this->reload(model: $model, id: $id));
 
         return ['success' => true, 'id' => $id];
     }
@@ -91,12 +91,12 @@ class AppointmentDesk
     /** @return array{success: true, id: int} */
     public function decline(int $id, string $message): array
     {
-        $model = new Appointment($this->osmium->dataSource);
+        $model = new Appointment($this->database());
         $appointment = $this->findOpen(model: $model, id: $id, allowed: ['requested'], verb: 'declined');
 
         $model->setStatus(id: $id, status: 'declined', sequence: (int) $appointment['ics_sequence']);
         $this->record('Declined', $id, $appointment['customer_name']);
-        (new AppointmentNotifier($this->osmium))->declined(appointment: $model->get($id), message: \mb_substr($message, 0, 1000));
+        (new AppointmentNotifier($this->osmium))->declined(appointment: $this->reload(model: $model, id: $id), message: \mb_substr($message, 0, 1000));
 
         return ['success' => true, 'id' => $id];
     }
@@ -104,12 +104,12 @@ class AppointmentDesk
     /** @return array{success: true, id: int} */
     public function cancel(int $id, string $message): array
     {
-        $model = new Appointment($this->osmium->dataSource);
+        $model = new Appointment($this->database());
         $appointment = $this->findOpen(model: $model, id: $id, allowed: ['requested', 'confirmed'], verb: 'cancelled');
 
         $model->setStatus(id: $id, status: 'cancelled', sequence: (int) $appointment['ics_sequence'] + 1);
         $this->record('Cancelled', $id, $appointment['customer_name']);
-        (new AppointmentNotifier($this->osmium))->cancelled(appointment: $model->get($id), message: \mb_substr($message, 0, 1000));
+        (new AppointmentNotifier($this->osmium))->cancelled(appointment: $this->reload(model: $model, id: $id), message: \mb_substr($message, 0, 1000));
 
         return ['success' => true, 'id' => $id];
     }
@@ -123,7 +123,7 @@ class AppointmentDesk
      */
     public function createByStaff(array $input): array
     {
-        $db = $this->osmium->dataSource;
+        $db = $this->database();
 
         $name = \trim((string) ($input['name'] ?? ''));
         $nameBad = $name === '' || \mb_strlen($name) > 100;
@@ -169,7 +169,7 @@ class AppointmentDesk
         );
         $model->setStatus(id: $created['id'], status: 'confirmed', sequence: 0);
         $this->record('Created by staff', $created['id'], $name);
-        (new AppointmentNotifier($this->osmium))->confirmed($model->get($created['id']));
+        (new AppointmentNotifier($this->osmium))->confirmed($this->reload(model: $model, id: $created['id']));
 
         return ['success' => true, 'id' => $created['id']];
     }
@@ -180,18 +180,18 @@ class AppointmentDesk
      */
     public function reschedule(int $id, array $input): array
     {
-        $model = new Appointment($this->osmium->dataSource);
+        $model = new Appointment($this->database());
         $appointment = $model->get($id);
         $missing = $appointment === null || $appointment['deleted_at'] !== null;
         if ($missing) throw new \InvalidArgumentException('Appointment not found');
 
         $typeId = (int) ($input['type_id'] ?? 0);
-        $type = (new AppointmentType($this->osmium->dataSource))->get($typeId);
+        $type = (new AppointmentType($this->database()))->get($typeId);
         if ($type === null) throw new \InvalidArgumentException('Choose what is being booked');
 
         $resourceId = (int) ($input['resource_id'] ?? 0);
         $hasResource = $resourceId > 0;
-        $resourceMissing = $hasResource && (new AppointmentResource($this->osmium->dataSource))->get($resourceId) === null;
+        $resourceMissing = $hasResource && (new AppointmentResource($this->database()))->get($resourceId) === null;
         if ($resourceMissing) throw new \InvalidArgumentException('Choose who or what is booked');
 
         $start = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', \trim((string) ($input['date'] ?? '')) . ' ' . \trim((string) ($input['time'] ?? '')));
@@ -215,7 +215,7 @@ class AppointmentDesk
         $this->record('Updated', $id, $appointment['customer_name']);
 
         $tellCustomer = $isConfirmed && $timeChanged;
-        if ($tellCustomer) (new AppointmentNotifier($this->osmium))->changed($model->get($id));
+        if ($tellCustomer) (new AppointmentNotifier($this->osmium))->changed($this->reload(model: $model, id: $id));
 
         return ['success' => true, 'id' => $id];
     }
@@ -244,7 +244,7 @@ class AppointmentDesk
     /** @param array<string, mixed> $appointment */
     private function refuseIfClash(Appointment $model, array $appointment, ?int $resourceId, string $startsAt, string $endsAt, int $cleanMinutes = 0): void
     {
-        $person = $resourceId !== null ? (new AppointmentResource($this->osmium->dataSource))->get($resourceId) : null;
+        $person = $resourceId !== null ? (new AppointmentResource($this->database()))->get($resourceId) : null;
         $reason = AppointmentRules::unavailableReason($person, $startsAt, $endsAt);
         if ($reason !== null) throw new \InvalidArgumentException($reason . '. Change the time or person first.');
 
@@ -253,5 +253,22 @@ class AppointmentDesk
 
         $when = (new \DateTimeImmutable($clash['starts_at']))->format('D j M, H:i') . ' to ' . (new \DateTimeImmutable($clash['ends_at']))->format('H:i');
         throw new \InvalidArgumentException('That clashes with a confirmed appointment for ' . $clash['customer_name'] . ' (' . $when . '). Change the time first.');
+    }
+
+    private function database(): \Osmium\Core\Library\OsmiumPDO
+    {
+        $database = $this->osmium->dataSource;
+        if ($database === null) throw new \LogicException('The data source is not ready');
+
+        return $database;
+    }
+
+    /** @return array<string, mixed> the record as it now stands, to tell the customer about */
+    private function reload(Appointment $model, int $id): array
+    {
+        $record = $model->get($id);
+        if ($record === null) throw new \InvalidArgumentException('Appointment not found');
+
+        return $record;
     }
 }

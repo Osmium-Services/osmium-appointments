@@ -113,6 +113,8 @@ class AppointmentLogicTest extends TestCase
         $windows = [1 => ['start' => '09:30', 'end' => '16:30'], 2 => ['start' => '08:00', 'end' => '18:00'], 3 => ['start' => '13:00', 'end' => '15:00']] + AppointmentConfig::defaults()['windows'];
         $hours = AppointmentConfig::hoursFor($company, AppointmentConfig::defaults()['breaks'], $windows);
 
+        $this->assertNotNull($hours[1]);
+        $this->assertNotNull($hours[2]);
         $this->assertSame(['09:30', '16:30'], [$hours[1]['open'], $hours[1]['close']]);
         $this->assertSame(['09:00', '17:00'], [$hours[2]['open'], $hours[2]['close']]);
         $this->assertNull($hours[3]);

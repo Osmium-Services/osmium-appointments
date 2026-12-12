@@ -29,7 +29,7 @@ class AppointmentsController extends AdminController
 
     public function index(): void
     {
-        $db = $this->osmium->dataSource;
+        $db = $this->database();
         $appointments = new Appointment($db);
 
         $this->data['admin']['isAdmin'] = $this->isAdmin();
@@ -48,7 +48,7 @@ class AppointmentsController extends AdminController
      */
     public function settings(): void
     {
-        $db = $this->osmium->dataSource;
+        $db = $this->database();
 
         $this->data['admin']['isAdmin'] = $this->isAdmin();
         $this->data['admin']['lists'] = require __DIR__ . '/../lists/appointments.php';
@@ -128,7 +128,7 @@ class AppointmentsController extends AdminController
     /** @return array<string, mixed> */
     private function deleteAppointment(int $id): array
     {
-        $model = new Appointment($this->osmium->dataSource);
+        $model = new Appointment($this->database());
         $appointment = $model->get($id);
         $missing = $appointment === null || $appointment['deleted_at'] !== null;
         if ($missing) throw new \InvalidArgumentException('Appointment not found');
@@ -142,7 +142,7 @@ class AppointmentsController extends AdminController
     /** @return array<string, mixed> */
     private function restoreAppointment(int $id): array
     {
-        $model = new Appointment($this->osmium->dataSource);
+        $model = new Appointment($this->database());
         $appointment = $model->get($id);
         if (!$appointment) throw new \InvalidArgumentException('Appointment not found');
 
@@ -158,7 +158,7 @@ class AppointmentsController extends AdminController
         $notAdmin = !$this->isAdmin();
         if ($notAdmin) throw new \Exception('Unauthorized');
 
-        $model = new Appointment($this->osmium->dataSource);
+        $model = new Appointment($this->database());
         $appointment = $model->get($id);
         if (!$appointment) throw new \InvalidArgumentException('Appointment not found');
 
@@ -174,7 +174,7 @@ class AppointmentsController extends AdminController
         $notAdmin = !$this->isAdmin();
         if ($notAdmin) throw new \Exception('Unauthorized');
 
-        $count = (new Appointment($this->osmium->dataSource))->purgeDeleted();
+        $count = (new Appointment($this->database()))->purgeDeleted();
         $this->admin->model->changelog->log(description: "Purged {$count} deleted appointment(s)", recordType: self::RECORD_TYPE, recordId: 0);
 
         return ['success' => true, 'count' => $count];
@@ -208,7 +208,7 @@ class AppointmentsController extends AdminController
         if ($tooLong) throw new \InvalidArgumentException('Description is limited to 255 characters and price to 50');
 
         $details = ['name' => $name, 'description' => $description, 'durationMinutes' => $minutes, 'cleanMinutes' => $clean, 'priceText' => $price, 'enabled' => !empty($input['enabled']), 'sortOrder' => \max(0, (int) ($input['sort_order'] ?? 0))];
-        $model = new AppointmentType($this->osmium->dataSource);
+        $model = new AppointmentType($this->database());
         $id = (int) ($input['id'] ?? 0);
 
         $isNew = $id === 0;
@@ -224,7 +224,7 @@ class AppointmentsController extends AdminController
     /** @return array<string, mixed> */
     private function deleteType(int $id): array
     {
-        $model = new AppointmentType($this->osmium->dataSource);
+        $model = new AppointmentType($this->database());
         $type = \array_values(\array_filter($model->listAll(), static fn(array $row): bool => (int) $row['id'] === $id))[0] ?? null;
         if ($type === null) throw new \InvalidArgumentException('Not found');
 
@@ -308,7 +308,7 @@ class AppointmentsController extends AdminController
         $break = AppointmentConfig::validPair(row: ['start' => (string) ($input['break_start'] ?? ''), 'end' => (string) ($input['break_end'] ?? '')], message: 'A break needs a start time earlier than its end time');
         $weekly = $this->validWeekly($input['weekly'] ?? []);
         $timeOff = $this->validTimeOff($input['time_off'] ?? []);
-        $model = new AppointmentResource($this->osmium->dataSource);
+        $model = new AppointmentResource($this->database());
         $id = (int) ($input['id'] ?? 0);
         $enabled = !empty($input['enabled']);
         $sortOrder = \max(0, (int) ($input['sort_order'] ?? 0));
@@ -326,7 +326,7 @@ class AppointmentsController extends AdminController
     /** @return array<string, mixed> */
     private function deleteResource(int $id): array
     {
-        $model = new AppointmentResource($this->osmium->dataSource);
+        $model = new AppointmentResource($this->database());
         $resource = \array_values(\array_filter($model->listAll(), static fn(array $row): bool => (int) $row['id'] === $id))[0] ?? null;
         if ($resource === null) throw new \InvalidArgumentException('Not found');
 
@@ -493,5 +493,13 @@ class AppointmentsController extends AdminController
             recordType: self::RECORD_TYPE,
             recordId: $id,
         );
+    }
+
+    private function database(): \Osmium\Core\Library\OsmiumPDO
+    {
+        $database = $this->osmium->dataSource;
+        if ($database === null) throw new \LogicException('The data source is not ready');
+
+        return $database;
     }
 }

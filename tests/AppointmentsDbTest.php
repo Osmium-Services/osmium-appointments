@@ -30,6 +30,53 @@ class AppointmentsDbTest extends DatabaseTestCase
         return (new AppointmentType($this->db))->create(['name' => $name, 'description' => null, 'durationMinutes' => $minutes, 'priceText' => null, 'enabled' => $enabled, 'sortOrder' => 0]);
     }
 
+    /** @return array<string, mixed> */
+    private function appointmentRow(Appointment $appointments, int $id): array
+    {
+        $row = $appointments->get($id);
+        $this->assertNotNull($row);
+
+        return $row;
+    }
+
+    /** @return array<string, mixed> */
+    private function resourceRow(AppointmentResource $resources, int $id): array
+    {
+        $row = $resources->get($id);
+        $this->assertNotNull($row);
+
+        return $row;
+    }
+
+    /** @return array<string, mixed> */
+    private function typeRow(int $id): array
+    {
+        $row = (new AppointmentType($this->db))->get($id);
+        $this->assertNotNull($row);
+
+        return $row;
+    }
+
+    /** @param list<array<string, mixed>> $people */
+    private function freeId(Appointment $appointments, array $people, string $startsAt, string $endsAt, int $cleanMinutes = 0): int
+    {
+        $free = $appointments->findFreeResource($people, $startsAt, $endsAt, $cleanMinutes);
+        $this->assertNotNull($free);
+
+        return (int) $free['id'];
+    }
+
+    /**
+     * @param array<string, mixed>|null $row
+     * @return array<string, mixed>
+     */
+    private function found(?array $row): array
+    {
+        $this->assertNotNull($row);
+
+        return $row;
+    }
+
     /** @return array{typeId: int, resourceId: ?int, name: string, email: string, phone: ?string, notes: ?string} */
     private function request(int $typeId, ?int $resourceId = null, string $email = 'pat@example.com'): array
     {
@@ -44,12 +91,12 @@ class AppointmentsDbTest extends DatabaseTestCase
         $first = $appointments->create($this->request($typeId), '2026-11-05 14:00:00', '2026-11-05 15:00:00');
         $second = $appointments->create($this->request($typeId, null, 'sam@example.com'), '2026-11-05 16:00:00', '2026-11-05 17:00:00');
 
-        $row = $appointments->get($first['id']);
+        $row = $this->appointmentRow($appointments, $first['id']);
         $this->assertSame('requested', $row['status']);
         $this->assertSame('zzCut', $row['type_name']);
         $this->assertSame(10, \strlen($first['reference']));
         $this->assertNotSame($first['reference'], $second['reference']);
-        $this->assertSame($first['id'], (int) $appointments->getByReference($first['reference'])['id']);
+        $this->assertSame($first['id'], (int) $this->found($appointments->getByReference($first['reference']))['id']);
     }
 
     public function test_the_same_person_asking_twice_for_the_same_time_is_a_duplicate(): void
@@ -98,15 +145,15 @@ class AppointmentsDbTest extends DatabaseTestCase
         $typeId = $this->type();
         $amy = $people->create(name: 'zzAmy', enabled: true, sortOrder: 1, breakStart: '12:00', breakEnd: '13:00');
         $ben = $people->create(name: 'zzBen', enabled: true, sortOrder: 2, breakStart: '13:00', breakEnd: '14:00');
-        $list = [$people->get($amy), $people->get($ben)];
+        $list = [$this->resourceRow($people, $amy), $this->resourceRow($people, $ben)];
 
-        $this->assertSame($amy, (int) $appointments->findFreeResource($list, '2026-11-09 10:00:00', '2026-11-09 11:00:00')['id']);
-        $this->assertSame($ben, (int) $appointments->findFreeResource($list, '2026-11-09 12:00:00', '2026-11-09 13:00:00')['id']);
-        $this->assertSame($amy, (int) $appointments->findFreeResource($list, '2026-11-09 13:00:00', '2026-11-09 14:00:00')['id']);
+        $this->assertSame($amy, $this->freeId($appointments, $list, '2026-11-09 10:00:00', '2026-11-09 11:00:00'));
+        $this->assertSame($ben, $this->freeId($appointments, $list, '2026-11-09 12:00:00', '2026-11-09 13:00:00'));
+        $this->assertSame($amy, $this->freeId($appointments, $list, '2026-11-09 13:00:00', '2026-11-09 14:00:00'));
 
         $busy = $appointments->create($this->request($typeId, $amy), '2026-11-09 10:00:00', '2026-11-09 11:00:00');
         $appointments->setStatus(id: $busy['id'], status: 'confirmed', sequence: 0);
-        $this->assertSame($ben, (int) $appointments->findFreeResource($list, '2026-11-09 10:00:00', '2026-11-09 11:00:00')['id']);
+        $this->assertSame($ben, $this->freeId($appointments, $list, '2026-11-09 10:00:00', '2026-11-09 11:00:00'));
 
         $other = $appointments->create($this->request($typeId, $ben, 'x@example.com'), '2026-11-09 10:00:00', '2026-11-09 11:00:00');
         $appointments->setStatus(id: $other['id'], status: 'confirmed', sequence: 0);
@@ -121,15 +168,15 @@ class AppointmentsDbTest extends DatabaseTestCase
         $typeId = $this->type();
         $amy = $people->create(name: 'zzAmy', enabled: true, sortOrder: 1);
         $ben = $people->create(name: 'zzBen', enabled: true, sortOrder: 2);
-        $list = [$people->get($amy), $people->get($ben)];
+        $list = [$this->resourceRow($people, $amy), $this->resourceRow($people, $ben)];
 
         $appointments->create($this->request($typeId, $amy), '2026-11-09 10:00:00', '2026-11-09 11:00:00');
 
-        $this->assertSame($ben, (int) $appointments->findFreeResource($list, '2026-11-09 10:00:00', '2026-11-09 11:00:00')['id']);
+        $this->assertSame($ben, $this->freeId($appointments, $list, '2026-11-09 10:00:00', '2026-11-09 11:00:00'));
 
         $appointments->create($this->request($typeId, $ben, 'x@example.com'), '2026-11-09 10:00:00', '2026-11-09 11:00:00');
 
-        $this->assertSame($amy, (int) $appointments->findFreeResource($list, '2026-11-09 10:00:00', '2026-11-09 11:00:00')['id']);
+        $this->assertSame($amy, $this->freeId($appointments, $list, '2026-11-09 10:00:00', '2026-11-09 11:00:00'));
     }
 
     public function test_someone_off_or_outside_their_regular_hours_is_never_free_or_suggested(): void
@@ -138,17 +185,17 @@ class AppointmentsDbTest extends DatabaseTestCase
         $appointments = new Appointment($this->db);
         $zoe = $resources->create(name: 'zzZoe', enabled: true, sortOrder: 1, weekly: \json_encode([4 => ['start' => '09:00', 'end' => '15:00']], JSON_THROW_ON_ERROR), timeOff: \json_encode([['from' => '2026-11-05', 'to' => '2026-11-05', 'start' => '13:00', 'end' => '17:00', 'reason' => 'Unwell']], JSON_THROW_ON_ERROR));
         $max = $resources->create(name: 'zzMax', enabled: true, sortOrder: 2);
-        $people = [$resources->get($zoe), $resources->get($max)];
+        $people = [$this->resourceRow($resources, $zoe), $this->resourceRow($resources, $max)];
         $this->assertSame('zzZoe', $people[0]['name']);
 
         // Thursday 5 Nov 2026: Zoe works until 15:00 but is off from 13:00 (part-day time off)
-        $this->assertSame($zoe, (int) $appointments->findFreeResource($people, '2026-11-05 10:00:00', '2026-11-05 11:00:00')['id']);
-        $this->assertSame($max, (int) $appointments->findFreeResource($people, '2026-11-05 13:00:00', '2026-11-05 14:00:00')['id']);
+        $this->assertSame($zoe, $this->freeId($appointments, $people, '2026-11-05 10:00:00', '2026-11-05 11:00:00'));
+        $this->assertSame($max, $this->freeId($appointments, $people, '2026-11-05 13:00:00', '2026-11-05 14:00:00'));
         // Thursday 12 Nov: no time off, but nothing after her regular 15:00 finish
-        $this->assertSame($max, (int) $appointments->findFreeResource($people, '2026-11-12 15:00:00', '2026-11-12 16:00:00')['id']);
+        $this->assertSame($max, $this->freeId($appointments, $people, '2026-11-12 15:00:00', '2026-11-12 16:00:00'));
         // Both unavailable: nobody
         $resources->update(id: $max, name: 'zzMax', enabled: true, sortOrder: 2, timeOff: \json_encode([['from' => '2026-11-05', 'to' => '2026-11-05', 'start' => '', 'end' => '', 'reason' => '']], JSON_THROW_ON_ERROR));
-        $people = [$resources->get($zoe), $resources->get($max)];
+        $people = [$this->resourceRow($resources, $zoe), $this->resourceRow($resources, $max)];
         $this->assertNull($appointments->findFreeResource($people, '2026-11-05 13:00:00', '2026-11-05 14:00:00'));
 
         $alternatives = new AppointmentAlternatives($appointments, AppointmentConfig::defaults() + ['hours' => []], new \DateTimeImmutable('2026-11-02 08:00'));
@@ -163,12 +210,12 @@ class AppointmentsDbTest extends DatabaseTestCase
         $appointments = new Appointment($this->db);
         $booth = $resources->create(name: 'zzBooth 1', enabled: true, sortOrder: 1);
         $sunbed = (new AppointmentType($this->db))->create(['name' => 'zzSunbed', 'description' => null, 'durationMinutes' => 20, 'cleanMinutes' => 10, 'priceText' => null, 'enabled' => true, 'sortOrder' => 0]);
-        $this->assertSame(10, (int) (new AppointmentType($this->db))->get($sunbed)['clean_minutes']);
+        $this->assertSame(10, (int) $this->typeRow($sunbed)['clean_minutes']);
 
         $first = $appointments->create($this->request($sunbed, $booth), '2026-11-05 10:00:00', '2026-11-05 10:20:00');
         $appointments->setStatus(id: $first['id'], status: 'confirmed', sequence: 0);
         // What the customer sees is still the 20 minute session
-        $this->assertSame('2026-11-05 10:20:00', $appointments->get($first['id'])['ends_at']);
+        $this->assertSame('2026-11-05 10:20:00', $this->appointmentRow($appointments, $first['id'])['ends_at']);
 
         // 10:20 is inside the clean-up, 10:30 is clear (the new one's own clean-up is held after it, not before)
         $this->assertNotNull($appointments->findOverlap(excludeId: 0, resourceId: $booth, startsAt: '2026-11-05 10:20:00', endsAt: '2026-11-05 10:40:00', cleanMinutes: 10));
@@ -178,9 +225,9 @@ class AppointmentsDbTest extends DatabaseTestCase
         $this->assertNull($appointments->findOverlap(excludeId: 0, resourceId: $booth, startsAt: '2026-11-05 09:30:00', endsAt: '2026-11-05 09:50:00', cleanMinutes: 10));
         $this->assertNotNull($appointments->findOverlap(excludeId: 0, resourceId: $booth, startsAt: '2026-11-05 09:35:00', endsAt: '2026-11-05 09:55:00', cleanMinutes: 10));
 
-        $people = [$resources->get($booth)];
+        $people = [$this->resourceRow($resources, $booth)];
         $this->assertNull($appointments->findFreeResource($people, '2026-11-05 10:20:00', '2026-11-05 10:40:00', 10));
-        $this->assertSame($booth, (int) $appointments->findFreeResource($people, '2026-11-05 10:30:00', '2026-11-05 10:50:00', 10)['id']);
+        $this->assertSame($booth, $this->freeId($appointments, $people, '2026-11-05 10:30:00', '2026-11-05 10:50:00', 10));
     }
 
     public function test_a_refusal_suggests_someone_else_and_nearby_times(): void
@@ -190,7 +237,7 @@ class AppointmentsDbTest extends DatabaseTestCase
         $typeId = $this->type();
         $amy = $people->create(name: 'zzAmy', enabled: true, sortOrder: 1, breakStart: '12:00', breakEnd: '13:00');
         $ben = $people->create(name: 'zzBen', enabled: true, sortOrder: 2);
-        $list = [$people->get($amy), $people->get($ben)];
+        $list = [$this->resourceRow($people, $amy), $this->resourceRow($people, $ben)];
 
         $day = ['open' => '09:00', 'close' => '17:00', 'breakStart' => null, 'breakEnd' => null];
         $config = AppointmentConfig::defaults() + ['hours' => [1 => $day, 2 => $day, 3 => $day, 4 => $day, 5 => $day, 6 => null, 7 => null]];
@@ -233,7 +280,7 @@ class AppointmentsDbTest extends DatabaseTestCase
         $appointments->setExternalRef($created['id'], 'other-service', ['id' => 7]);
         $appointments->setExternalRef($created['id'], 'google-calendar', 'evt_2');
 
-        $this->assertSame(['google-calendar' => 'evt_2', 'other-service' => ['id' => 7]], Appointment::externalRefs($appointments->get($created['id'])));
+        $this->assertSame(['google-calendar' => 'evt_2', 'other-service' => ['id' => 7]], Appointment::externalRefs($this->appointmentRow($appointments, $created['id'])));
     }
 
     public function test_the_theme_sees_only_things_that_are_turned_on(): void
